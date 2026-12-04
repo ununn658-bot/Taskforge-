@@ -1,0 +1,16 @@
+TASKFORGE FINAL READY KIT — ANDROID GITHUB STEPS
+
+1) Extract this ZIP on your phone.
+2) In GitHub, open your Taskforge- repository > Code > Add file > Upload files.
+3) Upload UNIKO_TaskForge_Innodata_Project.zip to the repository root, replacing the old ZIP.
+4) Upload README.md to the repository root, replacing the old README.
+5) Upload .github/workflows/main.yml to .github/workflows/main.yml, replacing the old workflow.
+6) Upload .github/workflows/full-pipeline.yml to .github/workflows/full-pipeline.yml (create folders if GitHub asks).
+7) Commit to main.
+8) Open Settings > Secrets and variables > Actions > New repository secret.
+   Name: ANTHROPIC_API_KEY
+   Secret: paste your key directly into GitHub's secret field. Do not paste it into ChatGPT or commit it.
+9) Open Actions > UNIKO TaskForge Full Pipeline > Run workflow.
+10) Keep run_harbor=true. Wait for completion and download the taskforge-run artifact.
+
+Important: API usage may incur charges. Confirm Anthropic account billing/credits before running. A green basic validation workflow is not proof that five tasks or Harbor evaluations have completed.
