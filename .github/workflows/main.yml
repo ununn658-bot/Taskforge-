@@ -1,0 +1,81 @@
+
+
+name: UNIKO TaskForge Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Extract uploaded project ZIP
+        run: |
+          if [ -f UNIKO_TaskForge_Innodata_Project.zip ]; then
+            mkdir -p imported_project
+            unzip -o UNIKO_TaskForge_Innodata_Project.zip -d imported_project
+          fi
+
+      - name: Locate project
+        run: |
+          PROJECT=$(find . -name pyproject.toml \
+            -not -path './.git/*' \
+            -print -quit | xargs -r dirname)
+
+          if [ -z "$PROJECT" ]; then
+            echo "ERROR: pyproject.toml not found."
+            echo "Check that the project ZIP is uploaded."
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT" >> "$GITHUB_ENV"
+          echo "Project found at: $PROJECT"
+
+      - name: Install dependencies
+        run: |
+          cd "$PROJECT_DIR"
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+          pip install -e .
+          pip install pytest
+
+      - name: Compile Python
+        run: |
+          cd "$PROJECT_DIR"
+          python -m compileall -q src
+
+      - name: Run project tests
+        run: |
+          cd "$PROJECT_DIR"
+          python -m pytest -q
+
+      - name: Build generated task Docker images
+        run: |
+          cd "$PROJECT_DIR"
+          COUNT=0
+          for FILE in tasks/TF-*/environment/Dockerfile; do
+            if [ -f "$FILE" ]; then
+              TASK=$(echo "$FILE" | cut -d/ -f2)
+              docker build \
+                -t "taskforge-${TASK,,}" \
+                "$(dirname "$FILE")"
+              COUNT=$((COUNT+1))
+            fi
+          done
+          echo "Docker images built: $COUNT"
+          if [ "$COUNT" -eq 0 ]; then
+            echo "NOTICE: No generated task Dockerfiles found yet."
+          fi
